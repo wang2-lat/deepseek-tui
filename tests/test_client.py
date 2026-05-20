@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from deepseek_tui.client import iter_deepseek_tokens, iter_sse_payloads, load_dotenv
+from deepseek_tui.client import DeepSeekConfig, iter_deepseek_tokens, iter_sse_payloads, load_dotenv
 
 
 class ClientParsingTests(unittest.TestCase):
@@ -38,6 +38,14 @@ class ClientParsingTests(unittest.TestCase):
                 load_dotenv(env_path)
                 self.assertEqual(os.environ["DEEPSEEK_API_KEY"], "existing")
                 self.assertEqual(os.environ["DEEPSEEK_MODEL"], "deepseek-chat")
+
+    def test_api_key_only_required_for_official_endpoint(self):
+        self.assertTrue(
+            DeepSeekConfig(api_key="", base_url="https://api.deepseek.com").requires_api_key()
+        )
+        self.assertFalse(
+            DeepSeekConfig(api_key="", base_url="http://localhost:8000/v1").requires_api_key()
+        )
 
 
 if __name__ == "__main__":

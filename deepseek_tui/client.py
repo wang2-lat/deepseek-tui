@@ -43,6 +43,10 @@ class DeepSeekConfig:
             model=os.environ.get("DEEPSEEK_MODEL", "deepseek-chat"),
         )
 
+    def requires_api_key(self) -> bool:
+        normalized = self.base_url.rstrip("/")
+        return normalized == "https://api.deepseek.com" or normalized.endswith(".deepseek.com")
+
 
 def _decode_line(line: bytes | str) -> str:
     if isinstance(line, bytes):
@@ -87,7 +91,7 @@ class DeepSeekClient:
         model: str | None = None,
         temperature: float = 0.7,
     ) -> Iterator[str]:
-        if not self.config.api_key:
+        if not self.config.api_key and self.config.requires_api_key():
             raise DeepSeekError("Missing DEEPSEEK_API_KEY.")
 
         endpoint = self.config.base_url.rstrip("/") + "/chat/completions"
@@ -97,14 +101,17 @@ class DeepSeekClient:
             "temperature": temperature,
             "stream": True,
         }
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "text/event-stream",
+        }
+        if self.config.api_key:
+            headers["Authorization"] = f"Bearer {self.config.api_key}"
+
         request = Request(
             endpoint,
             data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "Authorization": f"Bearer {self.config.api_key}",
-                "Content-Type": "application/json",
-                "Accept": "text/event-stream",
-            },
+            headers=headers,
             method="POST",
         )
 
